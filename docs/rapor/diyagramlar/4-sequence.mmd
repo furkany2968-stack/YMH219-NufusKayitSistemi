@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor M as Nüfus Memuru
+    participant F as DogumFormu
+    participant N as NufusMudurlugu
+    participant I as DogumIslemi
+    participant A as AnaForm
+    participant D as SqlVeriDeposu
+    participant S as SQL Server
+    M->>F: Bilgileri girer, Kaydet'e basar
+    F->>N: IslemYap(new DogumIslemi(...), memur)
+    N->>I: Dogrula(mudurluk)
+    alt Kural ihlali
+        I-->>F: GecersizIslemHatasi
+        F-->>M: "İşlem yapılamadı" mesajı
+    else Kurallar sağlandı
+        N->>I: Uygula(mudurluk)
+        I->>N: YeniTcUret(), VatandasEkle(bebek)
+        N->>N: İşlem kaydı eklenir
+        N-->>A: IslemYapildi olayı (event)
+        A->>D: Kaydet(mudurluk)
+        D->>S: BEGIN TRAN, değişen satırlar (SqlBulkCopy + UPDATE/INSERT), COMMIT
+        S-->>D: Tamam
+        A->>A: Listeyi yenile
+        N-->>F: İşlem kaydı
+        F-->>M: Bebeğin T.C. numarası gösterilir
+    end

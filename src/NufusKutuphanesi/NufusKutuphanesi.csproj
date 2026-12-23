@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hafta 7: Class Library projesi. Derlenince NufusKutuphanesi.dll üretir. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Nufus</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Hafta 11: önişlemci sembolü yalnızca Debug derlemesinde tanımlı. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);HATA_AYIKLAMA</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NufusKutuphanesi.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- SqlClient 8.0.0 ile gelen 10.0.15 sürümünde bilinen güvenlik açığı var (GHSA-jhxf-6qff-p2jg); düzeltilmiş sürüm. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

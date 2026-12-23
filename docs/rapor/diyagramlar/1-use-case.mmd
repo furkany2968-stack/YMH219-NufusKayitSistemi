@@ -1,0 +1,24 @@
+flowchart LR
+    memur(["👤 Nüfus Memuru"])
+    mudur(["👤 Nüfus Müdürü"])
+    mudur -. "«genelleme»" .-> memur
+    subgraph S["Nüfus Kayıt Sistemi"]
+        direction TB
+        uc1(["Sisteme giriş yap"])
+        uc2(["Vatandaş ara / listele"])
+        uc3(["Vatandaş kartını görüntüle"])
+        uc4(["Yeni kayıt aç"])
+        uc5(["Kayıt düzelt"])
+        uc6(["Doğum bildir"])
+        uc7(["Evlilik / boşanma kaydet"])
+        uc8(["Ölüm bildir"])
+        uc9(["Adres değiştir"])
+        uc10(["Belge yazdır (NKÖ / AKÖ, PDF)"])
+        uc11(["İstatistik ve işlem günlüğü"])
+        uc12(["CSV'ye dışa aktar"])
+        uc13(["Kayıt sil"])
+        uc14(["Veriyi sıfırla"])
+        uc15(["Sunucu ayarlarını değiştir"])
+    end
+    memur --- uc1 & uc2 & uc3 & uc4 & uc5 & uc6 & uc7 & uc8 & uc9 & uc10 & uc11 & uc12 & uc15
+    mudur --- uc13 & uc14

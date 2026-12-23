@@ -1,0 +1,17 @@
+flowchart TD
+    bas((Başla)) --> giris[Memur giriş yapar]
+    giris --> girisOk{Kullanıcı adı ve<br/>şifre doğru mu?}
+    girisOk -- Hayır --> hata3{3. hatalı<br/>deneme mi?}
+    hata3 -- Evet --> kapan((Program kapanır))
+    hata3 -- Hayır --> giris
+    girisOk -- Evet --> form[Doğum formunu açar]
+    form --> sec[Anne, baba, bebeğin adı,<br/>cinsiyeti ve doğum tarihini girer]
+    sec --> dogrula{Kurallar<br/>sağlanıyor mu?}
+    dogrula -- Hayır --> uyari[“İşlem yapılamadı” uyarısı] --> sec
+    dogrula -- Evet --> uygula[Yeni T.C. no üretilir,<br/>bebek kaydı ve işlem kaydı eklenir]
+    uygula --> kaydet[Değişiklikler SQL Server'a<br/>tek transaction ile yazılır]
+    kaydet --> kayitOk{Yazıldı mı?}
+    kayitOk -- Evet --> bilgi[Bebeğin T.C. numarası gösterilir,<br/>liste yenilenir]
+    kayitOk -- Hayır --> kaydedilemedi[“Kaydedilemedi” uyarısı;<br/>sonraki kayıtta yeniden denenir]
+    bilgi --> bit((Bitir))
+    kaydedilemedi --> bit

@@ -1,0 +1,102 @@
+classDiagram
+    direction TB
+    class Kisi {
+        <<abstract>>
+        +string Ad
+        +string Soyad
+        +TamAd() string
+        +Tanim()* string
+    }
+    class Vatandas {
+        +TcKimlik Tc
+        +DateTime DogumTarihi
+        +string? AnneTc
+        +string? BabaTc
+        +string? EsTc
+        +MedeniHal MedeniHal
+        +Adres Adres
+        +bool YasiyorMu
+        +Dogrula() List~string~
+    }
+    class Personel {
+        +string KullaniciAdi
+        +Yetki Yetki
+        +SifreDogruMu(string) bool
+    }
+    class Adres {
+        +string Il
+        +string Ilce
+        +string Mahalle
+        +string Detay
+    }
+    class NufusMudurlugu {
+        -Depo~Vatandas~ vatandaslar
+        -Depo~Personel~ personeller
+        +this[string tc] Vatandas
+        +IslemYap(Islem, Personel) Kayit
+        +Ara(string) List~Vatandas~
+        +HaneGetir(Vatandas) Hane
+        +IstatistikHesapla() IstatistikRaporu
+        +event IslemYapildi
+        +event VatandasEklendi
+    }
+    class Depo~T~ {
+        +Ekle(T)
+        +Bul(string) T
+        +event ElemanEklendi
+    }
+    class Islem {
+        <<abstract>>
+        +Tur* IslemTuru
+        #Dogrula(NufusMudurlugu)*
+        #Uygula(NufusMudurlugu)*
+        +Aciklama()* string
+    }
+    class DogumIslemi
+    class EvlilikIslemi
+    class BosanmaIslemi
+    class OlumIslemi
+    class AdresDegisikligiIslemi
+    class Kayit {
+        +DateTime Tarih
+        +IslemTuru Tur
+        +string Tc
+        +string Personel
+    }
+    class Belge {
+        <<abstract>>
+        +Baslik* string
+        #GovdeOlustur()* string
+    }
+    class NufusKayitOrnegi
+    class AileKayitOrnegi
+    class IVeriDeposu {
+        <<interface>>
+        +VeriVarMi() bool
+        +Yukle() NufusMudurlugu
+        +Kaydet(NufusMudurlugu)
+    }
+    class SqlVeriDeposu
+    class CsvVeriDeposu
+    class IAnahtarli {
+        <<interface>>
+        +Anahtar string
+    }
+    Kisi <|-- Vatandas
+    Kisi <|-- Personel
+    IAnahtarli <|.. Vatandas
+    IAnahtarli <|.. Personel
+    Vatandas *-- Adres
+    NufusMudurlugu *-- Depo~T~
+    NufusMudurlugu *-- "0..*" Kayit
+    Islem <|-- DogumIslemi
+    Islem <|-- EvlilikIslemi
+    Islem <|-- BosanmaIslemi
+    Islem <|-- OlumIslemi
+    Islem <|-- AdresDegisikligiIslemi
+    NufusMudurlugu ..> Islem : uygular
+    Belge <|-- NufusKayitOrnegi
+    Belge <|-- AileKayitOrnegi
+    IVeriDeposu <|.. SqlVeriDeposu
+    IVeriDeposu <|.. CsvVeriDeposu
+    IVeriDeposu ..> NufusMudurlugu : yükler / kaydeder

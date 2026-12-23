@@ -1,0 +1,16 @@
+flowchart TD
+    bas((●)) --> r1["<b>ref</b> &nbsp; Açılış: sunucuya bağlan,<br/>veriyi yükle (gerekirse CSV aktar)"]
+    r1 --> b1{Bağlantı var mı?}
+    b1 -- Hayır --> r2["<b>ref</b> &nbsp; Sunucu Ayarları"] --> r1
+    b1 -- Evet --> r3["<b>ref</b> &nbsp; Giriş"]
+    r3 --> r4["<b>ref</b> &nbsp; Vatandaş ara ve seç"]
+    r4 --> b2{Ne yapılacak?}
+    b2 -- Nüfus olayı --> sd1["<b>sd</b> &nbsp; Doğum / Evlilik / Boşanma /<br/>Ölüm / Adres değişikliği"]
+    b2 -- Belge --> sd2["<b>sd</b> &nbsp; Nüfus / Aile Kayıt Örneği →<br/>önizleme → PDF"]
+    b2 -- Rapor --> sd3["<b>sd</b> &nbsp; İstatistik / İşlem günlüğü"]
+    sd1 --> r5["<b>ref</b> &nbsp; Kaydet (SQL transaction)"]
+    r5 --> b3{Devam?}
+    sd2 --> b3
+    sd3 --> b3
+    b3 -- Evet --> r4
+    b3 -- Hayır --> r6["<b>ref</b> &nbsp; Çıkış: son kayıt, oturumu kapat"] --> bit((◉))

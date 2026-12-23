@@ -1,0 +1,16 @@
+# Derleme çıktıları
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Test çıktıları
+TestResults/
+
+# Çalışma zamanında üretilen sahte veri ve günlükler
+Veri/
+
+# Plan yürütme çalışma alanı
+.superpowers/
+ayarlar.json

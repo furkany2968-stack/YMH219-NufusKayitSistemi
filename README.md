@@ -8,8 +8,9 @@ C# (.NET 10) ve DevExpress WinForms 26.2 ile yazılmıştır.
 
 | | |
 |---|---|
-| Öğrenci adı soyadı | `……………………` |
-| Öğrenci numarası | `……………………` |
+| Öğrenci adı soyadı | Furkan Yılmaz |
+| Öğrenci numarası | 250541085 |
+| **Proje raporu** | **[PDF](docs/rapor/Nufus-Kayit-Sistemi-Rapor.pdf)** · **[Word](docs/rapor/Nufus-Kayit-Sistemi-Rapor.docx)** |
 
 ## Ekran görüntüleri
 

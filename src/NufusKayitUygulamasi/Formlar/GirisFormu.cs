@@ -1,5 +1,6 @@
 using System.IO;
 using DevExpress.XtraEditors;
+using Nufus.Hatalar;
 using Nufus.Modeller;
 
 namespace NufusKayitUygulamasi.Formlar;
@@ -57,6 +58,14 @@ public partial class GirisFormu : XtraForm
         if (p != null)
         {
             Oturum.Personel = p;
+            try
+            {
+                Oturum.Kaydet();   // şifre özeti yenilendiyse yazılır; değişiklik yoksa hiçbir satır yazılmaz
+            }
+            catch (VeritabaniHatasi ex)
+            {
+                Oturum.Gunluk.Uyari("Girişte kayıt yapılamadı, sonraki kayıtta yeniden denenecek: " + ex.Message);
+            }
             Oturum.Gunluk.Bilgi($"{p.KullaniciAdi} ({p.Tanim()}) oturum açtı.");
             DialogResult = DialogResult.OK;
             Close();

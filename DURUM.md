@@ -10,7 +10,7 @@ Ayrıntılı kayıt (tüm kararlar, ertelenen küçük bulgular): `.superpowers/
   1. Sütuna sığmayan alan artık girişte reddediliyor (model + arayüz sınırı); eski CSV'deki uzun satır atlanıyor.
   2. Kaydedilemeyen veri varken kapanışta "Yine de çıkılsın mı?" soruluyor.
   3. Kayıt hatası "Kaydedilemedi … Aynı işlemi tekrarlamayın" olarak gösteriliyor.
-- Son durum: 135 test geçiyor, otomatik arayüz kontrolü 32/32, çözüm 0 hata (tek uyarı DevExpress deneme sürümü).
+- Son durum: 145 test geçiyor, otomatik arayüz kontrolü 32/32, çözüm 0 hata (tek uyarı DevExpress deneme sürümü).
 
 ## Ertelenen küçük bulgular (istenirse yapılır)
 

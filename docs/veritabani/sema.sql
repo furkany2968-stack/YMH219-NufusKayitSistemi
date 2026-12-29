@@ -14,8 +14,12 @@ CREATE TABLE dbo.Personeller (
     Ad           nvarchar(40)  NOT NULL,
     Soyad        nvarchar(40)  NOT NULL,
     Yetki        nvarchar(20)  NOT NULL,
-    SifreOzeti   varchar(64)   NOT NULL
+    SifreOzeti   varchar(200)  NOT NULL
 );
+
+-- Önceki sürümde sütun 64 karakterdi (SHA-256); PBKDF2 özeti daha uzundur.
+IF COL_LENGTH(N'dbo.Personeller', N'SifreOzeti') < 200
+ALTER TABLE dbo.Personeller ALTER COLUMN SifreOzeti varchar(200) NOT NULL;
 
 IF OBJECT_ID(N'dbo.Vatandaslar', N'U') IS NULL
 CREATE TABLE dbo.Vatandaslar (

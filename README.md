@@ -35,7 +35,7 @@ C# (.NET 10) ve DevExpress WinForms 26.2 ile yazılmıştır.
 - **İstatistikler:** özet sayılar, ortalama ve ortanca (medyan) yaş, cinsiyet / yaş grubu / il grafikleri.
 - **İşlem günlüğü:** yapılan tüm işlemler ve sistem günlüğü (`sistem.log`).
 - Her işlemden sonra veriler **SQL Server** veritabanına kaydedilir (yalnız değişen satırlar, tek transaction içinde). Program kapatılıp açılınca kaldığı yerden devam eder.
-- **CSV'ye Dışa Aktar** (Sistem sayfası): tüm veri seçilen klasöre CSV dosyaları olarak yazılır.
+- **CSV'ye Dışa Aktar** (Sistem sayfası): tüm veri seçilen klasöre CSV dosyaları olarak yazılır. Şifre özetleri yazılmaz; bu yüzden dosyalar programa geri yüklenemez.
 
 ## Kurulum ve çalıştırma
 
@@ -82,7 +82,7 @@ Ribbon › Sistem › **Veriyi Sıfırla** (müdür) ile başlangıç verisine d
 | `memur` | `Memur2026!` | Nüfus memuru: kayıt ve işlemler |
 | `mudur` | `Mudur2026!` | Nüfus müdürü: ek olarak kayıt silme ve veriyi sıfırlama |
 
-Şifreler veritabanında açık olarak değil, SHA-256 özeti olarak saklanır.
+Şifreler veritabanında açık olarak değil, tuzlu PBKDF2 özeti olarak saklanır (HMAC-SHA256, 600.000 tekrar). Önceki sürümün SHA-256 özetleri doğru şifreyle ilk girişte kendiliğinden yenilenir.
 
 ## Veritabanı
 
@@ -110,7 +110,7 @@ NufusKayitSistemi.sln
 │  ├─ Formlar/                  GirisFormu, SunucuAyarlariFormu, AnaForm (Ribbon), VatandasKartiFormu, işlem formları...
 │  ├─ Kontroller/               TcSecici, AdresGirisi (UserControl)
 │  └─ Raporlar/                 BelgeRaporu (XtraReport)
-├─ tests/NufusKutuphanesi.Tests/ xUnit testleri (135 test)
+├─ tests/NufusKutuphanesi.Tests/ xUnit testleri (145 test)
 └─ docs/veritabani/             sema.sql ve ER diyagramı
 ```
 
@@ -138,10 +138,11 @@ NufusKayitSistemi.sln
 dotnet test tests\NufusKutuphanesi.Tests
 ```
 
-135 xUnit testi şunları denetler:
+145 xUnit testi şunları denetler:
 - T.C. algoritması
 - Türkçe büyük harf (`ışık` → `IŞIK`)
 - Her işlemin kuralları: ölü kişiyle işlem yapılamaz, akraba evliliği engellenir, 18 yaş sınırı vb.
+- Şifre özetleri: tuz, eski özetin girişte yenilenmesi, bozuk özetin reddi, dışa aktarılan CSV'de özet bulunmaması
 - Bozuk CSV satırının atlanması
 - SQL Server deposu: kaydet-yükle, Türkçe/özel karakterler, yalnız değişen satırların yazılması, hata olunca hiçbir şeyin yazılmaması (transaction), bozuk satırın atlanması, eksik sütunun açık hata vermesi
 - CSV verisinin SQL'e aktarılması (kopuk anne/baba/eş bağlantısının boşaltılması dahil)

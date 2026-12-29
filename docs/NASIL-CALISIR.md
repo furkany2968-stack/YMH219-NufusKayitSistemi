@@ -19,7 +19,7 @@ Her başlıkta önce **ne** yaptığı, sonra **nasıl** yaptığı, en sonda da
 
 - **Sınıf kütüphanesi (`NufusKutuphanesi`)**: Kişiler, işlemler ve kurallar burada. İçinde tek bir form ya da düğme yok.
 - **WinForms uygulaması (`NufusKayitUygulamasi`)**: Yalnızca ekranlar. Kullanıcıdan bilgiyi alır, kütüphaneye verir, sonucu gösterir.
-- **Testler (`NufusKutuphanesi.Tests`)**: 135 test. Kuralları ekran açmadan dener.
+- **Testler (`NufusKutuphanesi.Tests`)**: 145 test. Kuralları ekran açmadan dener.
 
 **Neden böyle?** Kurallar arayüzden ayrı olduğu için "18 yaşından küçük evlenemez" kuralını program açmadan, bir test
 yazarak saniyeler içinde deneyebiliyoruz. Yarın arayüz web olsa kurallar aynen kullanılabilir.
@@ -187,7 +187,7 @@ içe almak için). Program verinin nerede durduğunu umursamaz; arayüz üzerind
 | Tablo | Anahtar | Not |
 |---|---|---|
 | Vatandaslar | Tc | AnneTc, BabaTc, EsTc aynı tabloyu gösterir (öz-ilişki) |
-| Personeller | KullaniciAdi | Şifre SHA-256 özeti olarak |
+| Personeller | KullaniciAdi | Şifre tuzlu PBKDF2 özeti olarak |
 | IslemKayitlari | Id (otomatik artan) | `Tc` bilerek foreign key değil: silinen kişinin geçmişi kaybolmasın |
 
 ---
@@ -205,8 +205,15 @@ içe almak için). Program verinin nerede durduğunu umursamaz; arayüz üzerind
 
 ## 10. Güvenlik: şifreler
 
-Şifre veritabanında **açık metin olarak değil**, SHA-256 özeti olarak durur. Girişte yazılan şifrenin özeti alınır ve
-saklanan özetle karşılaştırılır (`Personel.SifreDogruMu`). Veritabanını ele geçiren biri şifreleri okuyamaz.
+Şifre veritabanında **açık metin olarak değil**, PBKDF2 özeti olarak durur (`Personel.Ozetle`). Girişte yazılan şifrenin
+özeti aynı tuzla yeniden hesaplanır ve saklananla karşılaştırılır (`Personel.SifreDogruMu`).
+
+- **Tuz (salt)**: Her şifreye eklenen rastgele 16 bayt. Aynı şifreyi kullanan iki kişinin özeti farklı olur, hazır özet
+  tabloları işe yaramaz.
+- **600.000 tekrar**: Hesap bilerek yavaşlatılır. Düz SHA-256 ile saniyede milyonlarca şifre denenebilir; bununla
+  tek bir deneme bile fark edilir süre alır.
+- **Eski hesaplar**: Önceki sürümün SHA-256 özeti kabul edilir ve doğru şifreyle ilk girişte yenisine çevrilir.
+- **CSV'ye Dışa Aktar** şifre özetlerini yazmaz (`CsvVeriDeposu.DisaAktar`); yoksa memur, müdürün özetini alıp kırmayı deneyebilirdi.
 
 ---
 
@@ -271,7 +278,7 @@ ya da PDF olarak kaydedilir.
   arayüzden bağımsız olmazdı ve test edilemezdi.
 - **"Transaction ne işe yarıyor?"** → Kaydetmenin ortasında hata çıkarsa yarım veri kalmasın; ya hepsi yazılır ya hiçbiri.
 - **"SQL enjeksiyonunu nasıl önledin?"** → Bütün sorgular parametreli (`@tc`).
-- **"Şifreler nasıl saklanıyor?"** → SHA-256 özeti.
+- **"Şifreler nasıl saklanıyor?"** → Tuzlu PBKDF2 özeti (HMAC-SHA256, 600.000 tekrar). Düz SHA-256 çok hızlı olduğu için şifreye uygun değildir.
 - **"Generic neden?"** → Aynı depo kodu vatandaş ve personel için tekrar yazılmadan kullanılıyor.
 - **"Bir kural nasıl test ediliyor?"** → Test, müdürlük nesnesi kurup kuralı bozan bir işlem gönderiyor ve
   `GecersizIslemHatasi` fırlatıldığını doğruluyor. Ekran açılmıyor.

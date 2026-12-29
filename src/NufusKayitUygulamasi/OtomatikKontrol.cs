@@ -308,6 +308,9 @@ internal static class OtomatikKontrol
                 int satir = File.ReadAllLines(Path.Combine(hedef, CsvVeriDeposu.VatandasDosyasi)).Length;
                 Bekle(satir == m.VatandasSayisi + 1, $"CSV'de {satir} satır var, {m.VatandasSayisi + 1} bekleniyordu.");
                 Bekle(SonMesaj().Contains("aktarıldı"), "Dışa aktarma mesajı gösterilmedi.");
+                string personel = File.ReadAllText(Path.Combine(hedef, CsvVeriDeposu.PersonelDosyasi));
+                Bekle(m.Personeller.All(p => personel.Contains(p.KullaniciAdi) && !personel.Contains(p.SifreOzeti)),
+                      "Dışa aktarılan personel dosyasında şifre özeti var.");
             }
             finally
             {

@@ -321,7 +321,10 @@ namespace Nufus
         {
             string anahtar = (kullaniciAdi ?? "").Trim().ToLowerInvariant();
             if (personeller.TryGetir(anahtar, out Personel? p) && p!.SifreDogruMu(sifre))
+            {
+                p.EskiOzetiYenile(sifre);
                 return p;
+            }
             return null;
         }
 

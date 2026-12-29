@@ -333,7 +333,7 @@ public partial class AnaForm : RibbonForm
         }
     }
 
-    /// <summary>Hafta 11: tüm veriyi kullanıcının seçtiği klasöre CSV dosyaları olarak yazar (yedek / başka programda açmak için).</summary>
+    /// <summary>Hafta 11: tüm veriyi kullanıcının seçtiği klasöre CSV dosyaları olarak yazar (başka programda açmak için; şifre özetleri yazılmaz).</summary>
     private void bbiDisaAktar_ItemClick(object sender, ItemClickEventArgs e)
     {
         using var dlg = new FolderBrowserDialog
@@ -349,7 +349,7 @@ public partial class AnaForm : RibbonForm
     {
         try
         {
-            new CsvVeriDeposu(klasor).Kaydet(M);
+            new CsvVeriDeposu(klasor).DisaAktar(M);
             Oturum.Gunluk.Bilgi($"Veriler CSV olarak dışa aktarıldı: {klasor} [{Oturum.Yapan.KullaniciAdi}]");
             Mesaj.Bilgi($"{M.VatandasSayisi:N0} vatandaş, {M.Personeller.Count} personel ve {M.IslemKayitlari.Count} işlem kaydı " +
                         $"CSV olarak aktarıldı:\n{klasor}", "CSV'ye Dışa Aktar");

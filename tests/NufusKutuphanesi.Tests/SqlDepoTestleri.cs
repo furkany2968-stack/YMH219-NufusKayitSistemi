@@ -220,6 +220,25 @@ public class SqlDepoKayitTestleri : IDisposable
         Assert.Contains(g.Oku(), k => k.Seviye == "UYARI" && k.Mesaj.Contains("12345678901"));
     }
 
+    /// <summary>Önceki sürümün veritabanı: sütun 64 karakter, özet SHA-256. Veri kaybolmadan yeni özete geçmeli.</summary>
+    [Fact]
+    public void EskiVeritabani_SutunGenisler_GiristeOzetYenilenir()
+    {
+        SqlVeriDeposu ilk = YeniDepo();
+        db.Calistir("ALTER TABLE dbo.Personeller ALTER COLUMN SifreOzeti varchar(64) NOT NULL; " +
+                    "INSERT INTO dbo.Personeller VALUES (N'mudur', N'Veli', N'AK', N'Mudur', '" +
+                    GuvenlikTestleri.EskiOzet("Gizli123") + "'); SELECT 1");
+
+        SqlVeriDeposu d = YeniDepo();
+        NufusMudurlugu m = d.Yukle();
+        Assert.NotNull(m.GirisYap("mudur", "Gizli123"));
+        d.Kaydet(m);
+
+        NufusMudurlugu y = YenidenYukle();
+        Assert.StartsWith("PBKDF2-SHA256$", y.Personeller[0].SifreOzeti);
+        Assert.NotNull(y.GirisYap("mudur", "Gizli123"));
+    }
+
     [Fact]
     public void Sema_EksikSutun_AcikHataVerir()
     {
@@ -282,6 +301,18 @@ public class VeriAktariciTestleri : IDisposable
         Assert.Equal(m.VatandasSayisi, aktarilan.VatandasSayisi);
         Assert.False(csv.VeriVarMi());   // CSV dosyaları .aktarildi oldu, bir daha aktarılmaz
         Assert.True(File.Exists(Path.Combine(klasor, CsvVeriDeposu.VatandasDosyasi + ".aktarildi")));
+    }
+
+    /// <summary>Dışa aktarılan CSV'de şifre yoktur; aktarılsaydı kimsenin giriş yapamadığı bir veritabanı oluşurdu.</summary>
+    [Fact]
+    public void CsvdenAktar_PersonelYoksa_HataVerirVeHicbirSeyYazmaz()
+    {
+        var csv = new CsvVeriDeposu(klasor);
+        csv.DisaAktar(new SahteVeriUretici(24).Uret(5));
+        SqlVeriDeposu sql = SqlDepo();
+        Assert.Throws<Nufus.Hatalar.VeritabaniHatasi>(() => VeriAktarici.CsvdenAktar(csv, sql));
+        Assert.False(sql.VeriVarMi());
+        Assert.True(csv.VeriVarMi());   // dosyalar yerinde kalır
     }
 
     [Fact]

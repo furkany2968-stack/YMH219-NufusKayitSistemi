@@ -10,6 +10,8 @@ TestResults/
 
 # Çalışma zamanında üretilen sahte veri ve günlükler
 Veri/
+# (kaynak koddaki aynı adlı klasör hariç)
+!src/NufusKutuphanesi/Veri/
 
 # Plan yürütme çalışma alanı
 .superpowers/

@@ -168,7 +168,7 @@ P 'Projenin amacı, YMH219 Nesne Tabanlı Programlama dersinin haftalık föyler
 Baslik2 '1.3. Projenin Kapsamı'
 P 'Proje kapsamında yapılanlar:'
 Maddeler @(
-    'Personel girişi (nüfus memuru ve nüfus müdürü), şifrelerin SHA-256 özeti olarak saklanması.',
+    'Personel girişi (nüfus memuru ve nüfus müdürü), şifrelerin tuzlu PBKDF2 özeti olarak saklanması.',
     'Vatandaş listesi, anlık arama, sıralama, gruplama ve vefat edenleri gizleme/gösterme.',
     'Vatandaş kartı: kimlik, adres, aile (anne, baba, eş, çocuklar, kardeşler), hane ve işlem geçmişi.',
     'Doğum, evlilik, boşanma, ölüm ve adres değişikliği işlemleri; her işlemin kuralları (ör. 18 yaş sınırı, yakın akraba evliliğinin engellenmesi, ölü kişiyle işlem yapılamaması).',
@@ -184,7 +184,7 @@ Tablo @('Teknoloji', 'Kullanıldığı yer') @(
     @('DevExpress XtraReports', 'Belgelerin önizlemesi, yazdırılması ve PDF çıktısı'),
     @('Microsoft SQL Server 2025 Express', 'Verilerin saklandığı veritabanı sunucusu'),
     @('ADO.NET (Microsoft.Data.SqlClient)', 'Veritabanı erişimi, parametreli sorgular, transaction'),
-    @('xUnit', 'Birim testleri (135 test)'),
+    @('xUnit', 'Birim testleri (145 test)'),
     @('Visual Studio 2026', 'Geliştirme ortamı'),
     @('Mermaid', 'UML ve ER diyagramlarının çizimi')) @(6, 10) 'Projede kullanılan teknolojiler'
 
@@ -229,12 +229,12 @@ Maddeler @(
 
 Baslik2 '2.4. İşlevsel Olmayan İhtiyaçlar (İlave Özellikler)'
 Maddeler @(
-    'Güvenlik: şifreler açık metin olarak değil SHA-256 özeti olarak saklanır; veritabanı sorgularının hepsi parametrelidir (SQL enjeksiyonuna karşı).',
+    'Güvenlik: şifreler açık metin olarak değil tuzlu PBKDF2 özeti olarak saklanır; veritabanı sorgularının hepsi parametrelidir (SQL enjeksiyonuna karşı).',
     'Veri bütünlüğü: her kaydetme tek bir transaction içinde yapılır; hata olursa hiçbir değişiklik yazılmaz. Anne, baba ve eş bağlantıları veritabanında foreign key ile korunur.',
     'Performans: kaydetmede yalnızca değişen satırlar yazılır; yaklaşık 600 kişilik listede arama anında sonuç verir.',
     'Kullanılabilirlik: Türkçe arayüz, Ribbon menü, sütuna göre sıralama ve gruplama, anlaşılır hata ve onay mesajları.',
     'Hata durumları: sunucuya bağlanılamazsa Sunucu Ayarları penceresi açılır; kayıt yapılamazsa işlem kaybolmaz, sunucu düzelince bir sonraki kayıtta yazılır; kaydedilmemiş veri varken çıkışta kullanıcı uyarılır.',
-    'Test edilebilirlik: iş kuralları arayüzden bağımsız bir sınıf kütüphanesindedir; 135 birim testi ve 32 adımlık otomatik arayüz kontrolü vardır.',
+    'Test edilebilirlik: iş kuralları arayüzden bağımsız bir sınıf kütüphanesindedir; 145 birim testi ve 32 adımlık otomatik arayüz kontrolü vardır.',
     'İzlenebilirlik: tüm işlemler işlem günlüğüne, sistem olayları sistem.log dosyasına yazılır.',
     'Yapılandırma: sunucu ve veritabanı adı ayarlar.json dosyasından okunur ve program içinden değiştirilebilir.')
 
@@ -269,7 +269,7 @@ P 'Çözüm üç projeden oluşur. İş kuralları arayüzden ayrı bir sınıf 
 Tablo @('Modül', 'İçerik') @(
     @('NufusKutuphanesi (sınıf kütüphanesi)', 'Modeller (Kisi, Vatandas, Personel, Adres, TcKimlik), İşlemler (Doğum, Evlilik, Boşanma, Ölüm, Adres Değişikliği), Veri (IVeriDeposu, SqlVeriDeposu, CsvVeriDeposu, SahteVeriUretici), Belgeler, Günlük, Hatalar, Yardımcılar'),
     @('NufusKayitUygulamasi (WinForms)', 'Formlar, kullanıcı kontrolleri (TcSecici, AdresGirisi), belge raporu (XtraReport), oturum ve ayarlar'),
-    @('NufusKutuphanesi.Tests (xUnit)', '135 birim testi; SQL testleri kendi geçici veritabanında çalışır')) @(5.5, 10.5) 'Projenin modülleri'
+    @('NufusKutuphanesi.Tests (xUnit)', '145 birim testi; SQL testleri kendi geçici veritabanında çalışır')) @(5.5, 10.5) 'Projenin modülleri'
 
 Baslik3 'Giriş Formu'
 P 'Program açıldığında personel kullanıcı adı ve şifresiyle giriş yapar. Şifre gizli karakterlerle yazılır; üç hatalı denemede program kapanır. Alt kısımda bağlanılan sunucu görünür; "Sunucu Ayarları" düğmesiyle sunucu değiştirilebilir.'
@@ -314,7 +314,7 @@ P 'Veriler SQL Server Express üzerindeki NufusKayitDemo veritabanında, Türkç
 Sekil (Join-Path $diy '6-er.png') 'ER diyagramı' 12 20
 Tablo @('Tablo', 'Anahtar', 'Açıklama') @(
     @('Vatandaslar', 'Tc', 'Kişi ve adres bilgileri. AnneTc, BabaTc ve EsTc aynı tablodaki başka bir kişiyi gösterir (öz-ilişki, foreign key).'),
-    @('Personeller', 'KullaniciAdi', 'Sisteme giriş yapan personel; şifre SHA-256 özeti olarak saklanır.'),
+    @('Personeller', 'KullaniciAdi', 'Sisteme giriş yapan personel; şifre tuzlu PBKDF2 özeti olarak saklanır.'),
     @('IslemKayitlari', 'Id (otomatik artan)', 'Yapılan her nüfus işlemi. Personel sütunu foreign key''dir; Tc sütunu bilerek foreign key yapılmamıştır, böylece silinen kişinin işlem geçmişi korunur.')) @(3.3, 3.2, 9.5) 'Veritabanı tabloları'
 P 'Veritabanına erişim ADO.NET ile yapılır ve bütün sorgular parametrelidir. Her kaydetme tek bir transaction''dır. Kaydetmede yalnızca son yüklemeden bu yana değişen satırlar yazılır; çok satırlı yazmalarda SqlBulkCopy ile geçici bir tabloya aktarılan veri tek seferde güncellenir. Anne, baba ve eş bağlantıları foreign key olduğundan yeni kayıtlar önce bağlantısız eklenir, bağlantılar ardından yazılır.'
 
@@ -325,7 +325,7 @@ P 'Not: Şekildeki üst kısımda görünen kırmızı İngilizce yazı, DevExpr
 P 'Diğer çıktılar:'
 Maddeler @(
     'İstatistikler: özet sayılar ve grafikler (Şekil 17).',
-    'CSV''ye Dışa Aktar: tüm veri seçilen klasöre vatandaslar.csv, personel.csv ve islemler.csv dosyaları olarak yazılır.',
+    'CSV''ye Dışa Aktar: tüm veri seçilen klasöre vatandaslar.csv, personel.csv ve islemler.csv dosyaları olarak yazılır; şifre özetleri bu dosyalara yazılmaz.',
     'İşlem günlüğü ve sistem.log: yapılan işlemlerin ve sistem olaylarının kaydı.')
 
 # =====================================================================
@@ -377,7 +377,7 @@ P 'Giriş ekranında (Şekil 6) demo hesaplardan biriyle (memur / Memur2026! vey
 # =====================================================================
 Baslik1 '6. SONUÇ'
 Baslik2 'Projenin Genel Değerlendirmesi'
-P 'Artıları: Uygulama sahte veriyle de olsa gerçek kuralları olan, uçtan uca çalışan bir sistemdir. İş kuralları arayüzden ayrı bir sınıf kütüphanesinde tutulduğu için kolayca test edilebilmiş; 135 birim testi ve otomatik arayüz kontrolüyle doğrulanmıştır. Veriler SQL Server''da transaction ve foreign key korumasıyla saklanır; sunucu hatalarında veri kaybı önlenir ve kullanıcı anlaşılır mesajlarla bilgilendirilir.'
+P 'Artıları: Uygulama sahte veriyle de olsa gerçek kuralları olan, uçtan uca çalışan bir sistemdir. İş kuralları arayüzden ayrı bir sınıf kütüphanesinde tutulduğu için kolayca test edilebilmiş; 145 birim testi ve otomatik arayüz kontrolüyle doğrulanmıştır. Veriler SQL Server''da transaction ve foreign key korumasıyla saklanır; sunucu hatalarında veri kaybı önlenir ve kullanıcı anlaşılır mesajlarla bilgilendirilir.'
 P 'Eksileri: Program tek kullanıcı için tasarlanmıştır, kurulum dosyası yoktur ve DevExpress''in deneme sürümü kullanıldığı için çıktılarda deneme uyarısı görünür. Eksiklerin tamamı Bölüm 4''te listelenmiştir.'
 P 'Tercih edilme sebebi: Nüfus işlemleri; kalıtım (kişi, vatandaş, personel), çok biçimlilik (farklı kuralları olan işlemler), olaylar ve özel istisnalar gibi dersin konularını doğal olarak gerektirir. Aile ilişkileri, hane ve akrabalık kuralları da hem sınıf tasarımı hem de veritabanı tasarımı için zengin bir örnek sunar.'
 Baslik2 'Projenin Geliştirme Süresi Boyunca Katkısı'
@@ -413,6 +413,8 @@ $footer = $doc.Sections.Item(1).Footers.Item(1)
 $footer.PageNumbers.Add(1, $false) | Out-Null
 
 $toc.Update()
+# Depo herkese açık: Word, yazar adını dosya bilgilerine yazmasın.
+$doc.RemovePersonalInformation = $true
 $doc.SaveAs2("$cikti.docx", 16)
 $doc.ExportAsFixedFormat("$cikti.pdf", 17)
 "Şekil: $($script:sekil), Tablo: $($script:tablo), Sayfa: " + $doc.ComputeStatistics(2)

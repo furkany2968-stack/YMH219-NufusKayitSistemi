@@ -32,7 +32,7 @@ erDiagram
         nvarchar(40) Ad
         nvarchar(40) Soyad
         nvarchar(20) Yetki
-        varchar(64) SifreOzeti "SHA-256"
+        varchar(200) SifreOzeti "PBKDF2"
     }
     ISLEMKAYITLARI {
         int Id PK "IDENTITY"
@@ -55,7 +55,7 @@ erDiagram
 | Tablo | Anahtar | Açıklama |
 |---|---|---|
 | `Vatandaslar` | `Tc` | Kişi bilgileri ve adres. Anne, baba ve eş aynı tablodaki başka satırları gösterir (öz-ilişki, foreign key). |
-| `Personeller` | `KullaniciAdi` | Sisteme giriş yapan memur ve müdür. Şifre açık değil, SHA-256 özeti olarak saklanır. |
+| `Personeller` | `KullaniciAdi` | Sisteme giriş yapan memur ve müdür. Şifre açık değil, tuzlu PBKDF2 özeti olarak saklanır. |
 | `IslemKayitlari` | `Id` (otomatik artan) | Yapılan her nüfus işlemi. Yalnız eklenir, değiştirilmez. `Personel` foreign key'dir; `Tc` bilerek foreign key yapılmamıştır, böylece silinen kaydın işlem geçmişi korunur. |
 
 ## Kurallar

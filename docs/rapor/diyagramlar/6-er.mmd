@@ -26,7 +26,7 @@ erDiagram
         nvarchar(40) Ad
         nvarchar(40) Soyad
         nvarchar(20) Yetki
-        varchar(64) SifreOzeti "SHA-256"
+        varchar(200) SifreOzeti "PBKDF2"
     }
     ISLEMKAYITLARI {
         int Id PK "IDENTITY"

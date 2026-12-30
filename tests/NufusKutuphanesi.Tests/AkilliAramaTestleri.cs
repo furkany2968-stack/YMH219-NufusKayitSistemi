@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Anthropic;
 using Nufus.AkilliArama;
 using Nufus.Hatalar;
 using Nufus.Modeller;
@@ -10,8 +9,8 @@ namespace NufusKutuphanesi.Tests;
 
 public class AkilliAramaTestleri
 {
-    private static string Json(string cinsiyet = "", string[]? medeni = null, int enAz = -1, int enCok = -1,
-        string il = "", string kan = "", string durum = "", string anlasilmayan = "") => JsonSerializer.Serialize(new
+    private static string Json(string cinsiyet = "yok", string[]? medeni = null, int enAz = -1, int enCok = -1,
+        string il = "", string kan = "yok", string durum = "yok", string anlasilmayan = "") => JsonSerializer.Serialize(new
     {
         ad = "", soyad = "", cinsiyet, medeni_haller = medeni ?? [], en_az_yas = enAz, en_cok_yas = enCok, il, ilce = "",
         dogum_yeri = "", meslek = "", kan_grubu = kan, durum, anlasilmayan
@@ -46,7 +45,7 @@ public class AkilliAramaTestleri
     }
 
     [Theory]
-    [InlineData("", false, true, false)]
+    [InlineData("yok", false, true, false)]
     [InlineData("", true, true, true)]
     [InlineData("Yasiyor", true, true, false)]
     [InlineData("VefatEtti", false, false, true)]
@@ -85,84 +84,105 @@ public class AkilliAramaTestleri
         Assert.Throws<YapayZekaHatasi>(() => AramaFiltresi.JsondanOku(Json(enAz: 999)));
     }
 
-    // ---------- Claude bağlantısı (gerçek SDK, sahte sunucu) ----------
+    // ---------- Gemini bağlantısı (sahte sunucu) ----------
 
-    private sealed class SahteSunucu(HttpStatusCode kod, string govde) : HttpMessageHandler
+    /// <summary>Her isteğe sırayla verilen cevabı döner; kod 0 ise hiç cevap vermez.</summary>
+    private sealed class SahteSunucu(params (int Kod, string Govde)[] cevaplar) : HttpMessageHandler
     {
-        public string? Istek;
-        public int Sayi;
+        public readonly List<JsonElement> Istekler = new();
+        public readonly List<string> Adresler = new();
+        public string? Anahtar;
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage istek, CancellationToken iptal)
         {
-            Sayi++;
-            Istek = await istek.Content!.ReadAsStringAsync(iptal);
-            return new HttpResponseMessage(kod) { Content = new StringContent(govde, Encoding.UTF8, "application/json") };
+            var (kod, govde) = cevaplar[Istekler.Count];
+            Adresler.Add(istek.RequestUri!.ToString());
+            Anahtar = istek.Headers.GetValues("x-goog-api-key").Single();
+            Istekler.Add(JsonDocument.Parse(await istek.Content!.ReadAsStringAsync(iptal)).RootElement);
+            if (kod == 0) await Task.Delay(Timeout.Infinite, iptal);
+            return new HttpResponseMessage((HttpStatusCode)kod) { Content = new StringContent(govde, Encoding.UTF8, "application/json") };
         }
     }
 
-    private static ClaudeAramaCevirici Cevirici(HttpMessageHandler sunucu) =>
-        new(new AnthropicClient { ApiKey = "test-anahtari", HttpClient = new HttpClient(sunucu), MaxRetries = 0 });
+    private const string Hata = """{"error":{"message":"deneme aciklamasi","code":"x"}}""";
 
-    private static string Cevap(string metin, string neden = "end_turn") => JsonSerializer.Serialize(new
+    private static GeminiAramaCevirici Cevirici(HttpMessageHandler sunucu, string? anahtar = "test-anahtari", int sureMs = 5000) =>
+        new(new HttpClient(sunucu), () => anahtar, TimeSpan.FromMilliseconds(sureMs), TimeSpan.FromMilliseconds(sureMs));
+
+    private static string Cevap(string metin, string durum = "completed") => JsonSerializer.Serialize(new
     {
-        id = "msg_1", type = "message", role = "assistant", model = ClaudeAramaCevirici.Model,
-        content = new object[] { new { type = "thinking", thinking = "", signature = "x" }, new { type = "text", text = metin } },
-        stop_reason = neden, stop_sequence = (string?)null,
-        usage = new { input_tokens = 1, output_tokens = 1 }
+        status = durum,
+        steps = new object[]
+        {
+            new { type = "thought", signature = "x" },
+            new { type = "model_output", content = new[] { new { type = "text", text = metin } } }
+        }
     });
 
+    private static string Model(JsonElement istek) => istek.GetProperty("model").GetString()!;
+
     [Fact]
-    public async Task Claude_CevabiFiltreyeCevirir_YalnizCumleyiGonderir()
+    public async Task Gemini_CevabiFiltreyeCevirir_YalnizCumleyiGonderir()
     {
-        var sunucu = new SahteSunucu(HttpStatusCode.OK, Cevap(Json("Kadin", ["Evli", "Dul"], enAz: 60, il: "Elazığ")));
+        var sunucu = new SahteSunucu((200, Cevap(Json("Kadin", ["Evli", "Dul"], enAz: 60, il: "Elazığ"))));
         AramaFiltresi f = await Cevirici(sunucu).CevirAsync("  Elazığ'da  yaşayan 60 yaş üstü evli veya dul kadınlar ");
 
         Assert.Equal(60, f.EnAzYas);
         Assert.Equal([MedeniHal.Evli, MedeniHal.Dul], f.MedeniHaller);
-
-        JsonElement istek = JsonDocument.Parse(sunucu.Istek!).RootElement;
-        Assert.Equal("claude-opus-5-6", istek.GetProperty("model").GetString());
-        JsonElement mesaj = Assert.Single(istek.GetProperty("messages").EnumerateArray());
-        Assert.Contains("evli veya dul kadınlar", mesaj.GetProperty("content").ToString());
-        Assert.Equal("default", istek.GetProperty("fallbacks").GetString());
-        JsonElement bicim = istek.GetProperty("output_config").GetProperty("format");
-        Assert.Equal("json_schema", bicim.GetProperty("type").GetString());
-        JsonElement sema = bicim.GetProperty("schema");
-        Assert.False(sema.GetProperty("additionalProperties").GetBoolean());
+        JsonElement istek = Assert.Single(sunucu.Istekler);
+        Assert.Equal(GeminiAramaCevirici.AnaModel, Model(istek));
+        Assert.Equal("Elazığ'da yaşayan 60 yaş üstü evli veya dul kadınlar", istek.GetProperty("input").GetString());
+        Assert.False(istek.GetProperty("store").GetBoolean());
+        JsonElement sema = istek.GetProperty("response_format").GetProperty("schema");
         Assert.Equal(sema.GetProperty("properties").EnumerateObject().Count(), sema.GetProperty("required").GetArrayLength());
+        Assert.Equal("test-anahtari", sunucu.Anahtar);
+        Assert.DoesNotContain("test-anahtari", sunucu.Adresler[0]);
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.Unauthorized, "ANTHROPIC_API_KEY")]
-    [InlineData(HttpStatusCode.Forbidden, "izni yok")]
-    [InlineData(HttpStatusCode.TooManyRequests, "Kullanım sınırı")]
-    [InlineData(HttpStatusCode.InternalServerError, "cevap vermiyor")]
-    [InlineData((HttpStatusCode)529, "cevap vermiyor")]
-    [InlineData(HttpStatusCode.BadRequest, "HTTP 400")]
-    public async Task Claude_HataKodlari_TurkceMesajVerir(HttpStatusCode kod, string beklenen)
+    [InlineData(503)]
+    [InlineData(500)]
+    [InlineData(429)]
+    [InlineData(0)]
+    public async Task Gemini_AnaModelYogunsa_YedekModelleDevamEder(int kod)
     {
-        var sunucu = new SahteSunucu(kod, """{"type":"error","error":{"type":"api_error","message":"deneme"}}""");
+        var sunucu = new SahteSunucu((kod, Hata), (200, Cevap(Json("Erkek"))));
+        AramaFiltresi f = await Cevirici(sunucu, sureMs: kod == 0 ? 300 : 5000).CevirAsync("erkekler");
+        Assert.Equal(Cinsiyet.Erkek, f.Cinsiyet);
+        Assert.Equal([GeminiAramaCevirici.AnaModel, GeminiAramaCevirici.YedekModel], sunucu.Istekler.Select(Model));
+    }
+
+    [Theory]
+    [InlineData(503, "yoğun")]
+    [InlineData(429, "sınırına")]
+    [InlineData(0, "zamanında")]
+    public async Task Gemini_IkiModelDeCevapVermezse_AnlasilirHata(int kod, string beklenen)
+    {
+        var ex = await Assert.ThrowsAsync<YapayZekaHatasi>(() =>
+            Cevirici(new SahteSunucu((kod, Hata), (kod, Hata)), sureMs: kod == 0 ? 200 : 5000).CevirAsync("kadınlar"));
+        Assert.Contains(beklenen, ex.Message);
+    }
+
+    [Theory]
+    [InlineData(400, Hata, "deneme aciklamasi")]
+    [InlineData(401, "[" + Hata + "]", "GEMINI_API_KEY")]
+    [InlineData(403, "[" + Hata + "]", "deneme aciklamasi")]
+    [InlineData(404, "bozuk", "HTTP 404")]
+    public async Task Gemini_KaliciHatada_YenidenDenemez(int kod, string govde, string beklenen)
+    {
+        var sunucu = new SahteSunucu((kod, govde));
         var ex = await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(sunucu).CevirAsync("evli kadınlar"));
         Assert.Contains(beklenen, ex.Message);
         Assert.DoesNotContain("test-anahtari", ex.Message);
-    }
-
-    [Theory]
-    [InlineData("refusal")]
-    [InlineData("max_tokens")]
-    [InlineData("schema_enforcement_failed")]
-    public async Task Claude_TamamlanmayanCevap_Kullanilmaz(string neden)
-    {
-        var sunucu = new SahteSunucu(HttpStatusCode.OK, Cevap(Json("Kadin"), neden));
-        await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(sunucu).CevirAsync("kadınlar"));
+        Assert.Single(sunucu.Istekler);
     }
 
     [Fact]
-    public async Task Claude_AnahtarTanimliDegilse_NeYapilacaginiSoyler()
+    public async Task Gemini_TamamlanmayanVeyaBozukCevap_Kullanilmaz()
     {
-        var sunucu = new SahteSunucu(HttpStatusCode.Unauthorized, """{"type":"error","error":{"type":"authentication_error","message":"x"}}""");
-        var cevirici = new ClaudeAramaCevirici(new AnthropicClient { ApiKey = null, AuthToken = null, HttpClient = new HttpClient(sunucu), MaxRetries = 0 });
-        var ex = await Assert.ThrowsAsync<YapayZekaHatasi>(() => cevirici.CevirAsync("kadınlar"));
-        Assert.Contains("ANTHROPIC_API_KEY", ex.Message);
+        foreach (string govde in new[] { Cevap(Json("Kadin"), "incomplete"), Cevap(Json("Kadin"), "failed"), Cevap(""), "{}", "[]", "bozuk",
+                                         """{"status":"completed","steps":[]}""" })
+            await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(new SahteSunucu((200, govde))).CevirAsync("kadınlar"));
     }
 
     private sealed class KopukInternet : HttpMessageHandler
@@ -171,43 +191,33 @@ public class AkilliAramaTestleri
             throw new HttpRequestException("bağlantı yok");
     }
 
-    private sealed class CevapsizSunucu : HttpMessageHandler
-    {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage i, CancellationToken c)
-        {
-            await Task.Delay(Timeout.Infinite, c);
-            return null!;
-        }
-    }
-
     [Fact]
-    public async Task Claude_InternetYoksa_AnlasilirHata()
+    public async Task Gemini_InternetYoksa_AnlasilirHata()
     {
         var ex = await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(new KopukInternet()).CevirAsync("kadınlar"));
         Assert.Contains("İnternet", ex.Message);
     }
 
     [Fact]
-    public async Task Claude_ZamanAsimi_HataVerir_KullaniciIptali_IptalOlarakKalir()
+    public async Task Gemini_KullaniciVazgecerse_IptalOlarakKalir_YedekDenenmez()
     {
-        var yavas = new ClaudeAramaCevirici(new AnthropicClient
-        {
-            ApiKey = "x", HttpClient = new HttpClient(new CevapsizSunucu()), MaxRetries = 0, Timeout = TimeSpan.FromMilliseconds(200)
-        });
-        await Assert.ThrowsAsync<YapayZekaHatasi>(() => yavas.CevirAsync("kadınlar"));
-
-        using var iptal = new CancellationTokenSource(50);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Cevirici(new CevapsizSunucu()).CevirAsync("kadınlar", iptal.Token));
+        var sunucu = new SahteSunucu((0, ""), (200, Cevap(Json())));
+        using var iptal = new CancellationTokenSource(100);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Cevirici(sunucu).CevirAsync("kadınlar", iptal.Token));
+        Assert.Single(sunucu.Istekler);
     }
 
     [Theory]
-    [InlineData("   ")]
-    [InlineData("10000000146 numaralı kişi")]
-    public async Task Claude_BosCumleVeyaTcNo_InterneteGonderilmez(string cumle)
+    [InlineData("   ", "k")]
+    [InlineData("10000000146 numaralı kişi", "k")]
+    [InlineData("kadınlar", null)]
+    [InlineData("kadınlar", " ")]
+    [InlineData("kadınlar", "iki parça")]
+    public async Task Gemini_BosCumleTcNoVeyaAnahtarsiz_InterneteCikmaz(string cumle, string? anahtar)
     {
-        var sunucu = new SahteSunucu(HttpStatusCode.OK, Cevap(Json()));
-        await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(sunucu).CevirAsync(cumle));
-        await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(sunucu).CevirAsync(new string('a', 301)));
-        Assert.Equal(0, sunucu.Sayi);
+        var sunucu = new SahteSunucu();
+        await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(sunucu, anahtar).CevirAsync(cumle));
+        await Assert.ThrowsAsync<YapayZekaHatasi>(() => Cevirici(sunucu, anahtar).CevirAsync(new string('a', 301)));
+        Assert.Empty(sunucu.Istekler);
     }
 }

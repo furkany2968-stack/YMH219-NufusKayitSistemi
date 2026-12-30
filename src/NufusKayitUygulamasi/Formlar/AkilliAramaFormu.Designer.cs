@@ -60,7 +60,7 @@ partial class AkilliAramaFormu
         lblGizlilik.Location = new Point(23, 178);
         lblGizlilik.Name = "lblGizlilik";
         lblGizlilik.Size = new Size(300, 40);
-        lblGizlilik.Text = "Yazdığınız cümle internetteki yapay zekâya gönderilir. Kayıtlar gönderilmez.";
+        lblGizlilik.Text = "Yazdığınız cümle Google Gemini'ye gönderilir, kayıtlar gönderilmez. Gerçek kişi bilgisi yazmayın.";
         //
         // btnAra
         //

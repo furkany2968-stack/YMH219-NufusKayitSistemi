@@ -33,7 +33,7 @@ public static class Oturum
     /// <summary>Akıllı Arama'nın yapay zekâ bağlantısı; ilk kullanımda oluşturulur (otomatik kontrolde sahtesi verilir).</summary>
     public static IAramaCevirici AramaCevirici
     {
-        get => aramaCevirici ??= new ClaudeAramaCevirici();
+        get => aramaCevirici ??= new GeminiAramaCevirici();
         set => aramaCevirici = value;
     }
 

@@ -88,12 +88,13 @@ Ribbon › Sistem › **Veriyi Sıfırla** (müdür) ile başlangıç verisine d
 
 ### Akıllı Arama için API anahtarı
 
-Akıllı Arama, cümleyi Claude API ile filtreye çevirir; aramayı program kendisi yapar. İnternete yalnız yazılan cümle gider, kayıtlar gitmez. T.C. numarası içeren cümle gönderilmez.
-Kullanım ücretlidir. Anahtar programda ya da depoda saklanmaz, ortamdan okunur:
+Akıllı Arama, cümleyi Google Gemini ile filtreye çevirir; aramayı program kendisi yapar. İnternete yalnız yazılan cümle gider, kayıtlar gitmez. T.C. numarası içeren cümle gönderilmez.
+Ücretsiz kullanımda Google gönderilen cümleleri ürünlerini geliştirmek için kullanabilir; gerçek kişi bilgisi yazmayın.
 
-```
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-```
+1. https://aistudio.google.com/apikey adresinden bir API anahtarı alın.
+2. Windows'ta `GEMINI_API_KEY` adlı kullanıcı ortam değişkenine yazın.
+
+Anahtar programda ya da depoda saklanmaz. Önce `gemini-3.8-flash` denenir; yoğunsa `gemini-3.5-flash-lite` kullanılır.
 
 ## Veritabanı
 
@@ -112,7 +113,7 @@ NufusKayitSistemi.sln
 │  ├─ Modeller/                 Kisi, Vatandas, Personel, Adres, Hane, TcKimlik, enum'lar, arayüzler
 │  ├─ Islemler/                 Islem (abstract) + Dogum/Evlilik/Bosanma/Olum/AdresDegisikligi, Kayit
 │  ├─ Veri/                     IVeriDeposu, SqlVeriDeposu, CsvVeriDeposu, VeriAktarici, Depo<T>, SahteVeriUretici
-│  ├─ AkilliArama/              AramaFiltresi, IAramaCevirici, ClaudeAramaCevirici
+│  ├─ AkilliArama/              AramaFiltresi, IAramaCevirici, GeminiAramaCevirici
 │  ├─ Belgeler/                 Belge (abstract), NufusKayitOrnegi, AileKayitOrnegi
 │  ├─ Gunluk/                   Gunlukcu, Kayit (sistem.log)
 │  ├─ Hatalar/                  NufusHatasi ve türevleri
@@ -122,7 +123,7 @@ NufusKayitSistemi.sln
 │  ├─ Formlar/                  GirisFormu, SunucuAyarlariFormu, AnaForm (Ribbon), VatandasKartiFormu, işlem formları...
 │  ├─ Kontroller/               TcSecici, AdresGirisi (UserControl)
 │  └─ Raporlar/                 BelgeRaporu (XtraReport)
-├─ tests/NufusKutuphanesi.Tests/ xUnit testleri (174 test)
+├─ tests/NufusKutuphanesi.Tests/ xUnit testleri (179 test)
 └─ docs/veritabani/             sema.sql ve ER diyagramı
 ```
 
@@ -150,7 +151,7 @@ NufusKayitSistemi.sln
 dotnet test tests\NufusKutuphanesi.Tests
 ```
 
-174 xUnit testi şunları denetler:
+179 xUnit testi şunları denetler:
 - T.C. algoritması
 - Türkçe büyük harf (`ışık` → `IŞIK`)
 - Her işlemin kuralları: ölü kişiyle işlem yapılamaz, akraba evliliği engellenir, 18 yaş sınırı vb.

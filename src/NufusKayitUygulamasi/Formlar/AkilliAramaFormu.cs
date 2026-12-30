@@ -15,7 +15,7 @@ public partial class AkilliAramaFormu : XtraForm
     public AkilliAramaFormu()
     {
         InitializeComponent();
-        txtCumle.Properties.MaxLength = ClaudeAramaCevirici.EnUzunCumle;
+        txtCumle.Properties.MaxLength = GeminiAramaCevirici.EnUzunCumle;
     }
 
     /// <summary>Arama başarılıysa uygulanacak filtre.</summary>

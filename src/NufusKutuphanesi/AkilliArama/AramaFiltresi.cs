@@ -16,6 +16,9 @@ namespace Nufus.AkilliArama
     {
         public const int EnBuyukYas = 150;
 
+        /// <summary>Yapay zekânın "bu seçim cümlede geçmiyor" cevabı.</summary>
+        public const string SecimYok = "yok";
+
         public string? Ad { get; init; }
         public string? Soyad { get; init; }
         public Cinsiyet? Cinsiyet { get; init; }
@@ -87,7 +90,7 @@ namespace Nufus.AkilliArama
         /// <summary>
         /// Yapay zekânın JSON cevabını okur. Cevaba güvenilmez: tanınmayan değer ya da saçma yaş aralığı
         /// sessizce yok sayılmaz, hata verilir (yoksa kullanıcı yanlış listeyi doğru sanırdı).
-        /// Boş metin ve -1 "ölçüt yok" anlamındadır.
+        /// Boş metin, "yok" ve -1 "ölçüt yok" anlamındadır.
         /// </summary>
         public static AramaFiltresi JsondanOku(string json)
         {
@@ -144,7 +147,7 @@ namespace Nufus.AkilliArama
         private static T? Secim<T>(JsonElement k, string alan) where T : struct, Enum
         {
             string? deger = Metin(k, alan);
-            return deger == null ? null : EnumOku<T>(deger);
+            return deger == null || deger == SecimYok ? null : EnumOku<T>(deger);
         }
 
         private static T EnumOku<T>(string? deger) where T : struct, Enum

@@ -1,4 +1,5 @@
 using Nufus;
+using Nufus.AkilliArama;
 using Nufus.Gunluk;
 using Nufus.Modeller;
 using Nufus.Veri;
@@ -26,6 +27,15 @@ public static class Oturum
 
     /// <summary>Bağlanılan sunucu ayarları (giriş ekranında ve durum çubuğunda gösterilir).</summary>
     public static Ayarlar Ayarlar { get; set; } = new Ayarlar();
+
+    private static IAramaCevirici? aramaCevirici;
+
+    /// <summary>Akıllı Arama'nın yapay zekâ bağlantısı; ilk kullanımda oluşturulur (otomatik kontrolde sahtesi verilir).</summary>
+    public static IAramaCevirici AramaCevirici
+    {
+        get => aramaCevirici ??= new ClaudeAramaCevirici();
+        set => aramaCevirici = value;
+    }
 
     public static void Baslat(NufusMudurlugu m, IVeriDeposu d, Gunlukcu g)
     {

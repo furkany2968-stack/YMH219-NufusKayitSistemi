@@ -3,6 +3,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
 using Nufus;
+using Nufus.AkilliArama;
 using Nufus.Belgeler;
 using Nufus.Hatalar;
 using Nufus.Islemler;
@@ -54,6 +55,7 @@ internal static class OtomatikKontrol
         Dene("evlilik", () => Goruntule(new EvlilikFormu(), klasor, "07-evlilik"));
         Dene("olum", () => Goruntule(new OlumFormu(aileli), klasor, "08-olum"));
         Dene("adres", () => Goruntule(new AdresFormu(aileli), klasor, "09-adres"));
+        Dene("akilli-arama", () => Goruntule(new AkilliAramaFormu(), klasor, "16-akilli-arama"));
         Dene("kisi-sec", () => Goruntule(new KisiSecFormu(m.Ara("ahmet")), klasor, "10-kisi-sec"));
         Dene("istatistik", () => Goruntule(new IstatistikFormu(), klasor, "11-istatistik"));
         Dene("islem-gunlugu", () => Goruntule(new IslemGunluguFormu(), klasor, "12-islem-gunlugu"));
@@ -95,7 +97,7 @@ internal static class OtomatikKontrol
 
         // ---------- Akış kontrolleri: formları doldurup gerçek düğmelere basar ----------
         Mesaj.Yakalanan = new List<string>();
-        AkislariCalistir(m, Dene, sonuc);
+        AkislariCalistir(m, Dene, sonuc, klasor);
         Mesaj.Yakalanan = null;
 
         sonuc.Add($"Kişi: {aileli.TamAd()} ({aileli.Tc})  Toplam hata: {hata}");
@@ -103,7 +105,7 @@ internal static class OtomatikKontrol
         return hata == 0 ? 0 : 1;
     }
 
-    private static void AkislariCalistir(NufusMudurlugu m, Action<string, Action> Dene, List<string> sonuc)
+    private static void AkislariCalistir(NufusMudurlugu m, Action<string, Action> Dene, List<string> sonuc, string klasor)
     {
         List<string> mesajlar = Mesaj.Yakalanan!;
         string SonMesaj() => mesajlar.Count == 0 ? "(mesaj yok)" : mesajlar[^1];
@@ -162,6 +164,54 @@ internal static class OtomatikKontrol
             Bekle(Satir() > 0 && view.RowCount < hepsi, "Küçük harfle ad aramasında sonuç yok ya da filtrelenmedi.");
             view.FindFilterText = "";
             Bekle(Satir() == hepsi, "Arama temizlenince tüm liste geri gelmedi.");
+        });
+
+        Dene("akis-akilli-arama", () =>
+        {
+            int hepsi = Satir();
+            var sahte = new SahteCevirici();
+            Oturum.AramaCevirici = sahte;
+            using (var f = new AkilliAramaFormu())
+            {
+                f.Show();
+                sahte.Hata = new YapayZekaHatasi("Deneme: anahtar yok.");
+                Alan<TextEdit>(f, "txtCumle").Text = "evli kadınlar";
+                Tikla(f, "btnAra");
+                Bekle(f.Visible && Alan<Control>(f, "lblDurum").Text.Contains("anahtar yok") && Alan<SimpleButton>(f, "btnAra").Enabled,
+                      "Hata formda gösterilmedi ya da form kullanılamaz kaldı.");
+                sahte.Hata = null;
+                sahte.Filtre = new AramaFiltresi { Anlasilmayan = "en zengin" };
+                Tikla(f, "btnAra");
+                Bekle(f.Visible && Alan<Control>(f, "lblDurum").Text.Contains("en zengin"), "Boş filtre tüm listeyi sonuç gibi gösterdi.");
+                sahte.Filtre = new AramaFiltresi { Cinsiyet = Cinsiyet.Kadin, MedeniHaller = [MedeniHal.Evli], EnAzYas = 40, Anlasilmayan = "sıralama" };
+                Tikla(f, "btnAra");
+                Bekle(f.DialogResult == DialogResult.OK && f.Sonuc == sahte.Filtre, "Arama sonucu dönmedi.");
+                ana.AkilliFiltreUygula(f.Sonuc);
+            }
+            int beklenen = m.Vatandaslar.Count(v => v.YasiyorMu && v.Cinsiyet == Cinsiyet.Kadin && v.MedeniHal == MedeniHal.Evli && v.YasHesapla() >= 40);
+            Bekle(beklenen > 0 && Satir() == beklenen, $"Akıllı aramada {beklenen} satır beklenirken {view.RowCount}.");
+            Bekle(view.ViewCaption.Contains("40 ve üzeri") && view.ViewCaption.Contains("sıralama"), "Uygulanan ölçütler listede yazmıyor.");
+            ana.Size = new Size(1280, 760);
+            for (int i = 0; i < 5; i++) { Application.DoEvents(); Thread.Sleep(60); }
+            using (var resim = new Bitmap(ana.Width, ana.Height))
+            {
+                ana.DrawToBitmap(resim, new Rectangle(Point.Empty, ana.Size));
+                resim.Save(Path.Combine(klasor, "17-akilli-arama-sonuc.png"), ImageFormat.Png);
+            }
+            ana.AkilliFiltreUygula(null);
+            Bekle(Satir() == hepsi && !view.OptionsView.ShowViewCaption, "Arama temizlenince tüm liste geri gelmedi.");
+
+            // Beklerken pencere kapatılırsa istek iptal edilir.
+            sahte.Beklet = true;
+            var kapanan = new AkilliAramaFormu();
+            kapanan.Show();
+            Alan<TextEdit>(kapanan, "txtCumle").Text = "kadınlar";
+            Tikla(kapanan, "btnAra");
+            Bekle(!Alan<SimpleButton>(kapanan, "btnAra").Enabled, "Beklerken Ara düğmesi açık kaldı.");
+            kapanan.Close();
+            kapanan.Dispose();
+            Application.DoEvents();
+            Bekle(sahte.IptalEdildi, "Pencere kapanınca istek iptal edilmedi.");
         });
 
         Dene("akis-dogum", () =>
@@ -410,6 +460,24 @@ internal static class OtomatikKontrol
     private static T Alan<T>(object nesne, string ad) =>
         (T)(nesne.GetType().GetField(ad, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(nesne)
             ?? throw new MissingFieldException(nesne.GetType().Name, ad));
+
+    /// <summary>İnternete çıkmadan istenen cevabı veren arama çeviricisi.</summary>
+    private sealed class SahteCevirici : IAramaCevirici
+    {
+        public AramaFiltresi Filtre = new();
+        public Exception? Hata;
+        public bool Beklet, IptalEdildi;
+
+        public async Task<AramaFiltresi> CevirAsync(string cumle, CancellationToken iptal = default)
+        {
+            if (Beklet)
+            {
+                iptal.Register(() => IptalEdildi = true);
+                await Task.Delay(Timeout.Infinite, iptal);
+            }
+            return Hata == null ? Filtre : throw Hata;
+        }
+    }
 
     /// <summary>Kayıt denemesinde hep veritabanı hatası veren depo (sunucunun düştüğü durumu denemek için).</summary>
     private sealed class BozukDepo : IVeriDeposu

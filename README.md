@@ -24,6 +24,7 @@ C# (.NET 10) ve DevExpress WinForms 26.2 ile yazılmıştır.
 
 - **Giriş:** iki demo hesap (memur, müdür). Üç hatalı denemede program kapanır.
 - **Vatandaş listesi:** ~600 kişi, ad/soyad/T.C. ile anlık arama, sütuna göre sıralama ve gruplama, vefat edenleri gizleme/gösterme.
+- **Akıllı Arama (yapay zekâ):** "Elazığ'da yaşayan 60 yaş üstü evli kadınlar" gibi bir Türkçe cümleyle arama. İnternet ve API anahtarı ister; yoksa yalnız bu özellik çalışmaz.
 - **Vatandaş kartı:** kimlik, adres, aile (anne, baba, eş, çocuklar, kardeşler), hane ve işlem geçmişi sekmeleri. Aile listesinde bir kişiye çift tıklayınca onun kartı açılır.
 - **Nüfus olayları:**
   - **Doğum:** bebeğe geçerli ve benzersiz bir T.C. numarası verilir. Soyadı babadan (baba yoksa anneden), adresi anneden alınır.
@@ -85,6 +86,15 @@ Ribbon › Sistem › **Veriyi Sıfırla** (müdür) ile başlangıç verisine d
 
 Şifreler veritabanında açık olarak değil, tuzlu PBKDF2 özeti olarak saklanır (HMAC-SHA256, 600.000 tekrar). Önceki sürümün SHA-256 özetleri doğru şifreyle ilk girişte kendiliğinden yenilenir.
 
+### Akıllı Arama için API anahtarı
+
+Akıllı Arama, cümleyi Claude API ile filtreye çevirir; aramayı program kendisi yapar. İnternete yalnız yazılan cümle gider, kayıtlar gitmez. T.C. numarası içeren cümle gönderilmez.
+Kullanım ücretlidir. Anahtar programda ya da depoda saklanmaz, ortamdan okunur:
+
+```
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
 ## Veritabanı
 
 Üç tablo vardır: `Vatandaslar`, `Personeller`, `IslemKayitlari`. Sütunlar, anahtarlar ve ilişkiler için ER diyagramına bakın:
@@ -102,6 +112,7 @@ NufusKayitSistemi.sln
 │  ├─ Modeller/                 Kisi, Vatandas, Personel, Adres, Hane, TcKimlik, enum'lar, arayüzler
 │  ├─ Islemler/                 Islem (abstract) + Dogum/Evlilik/Bosanma/Olum/AdresDegisikligi, Kayit
 │  ├─ Veri/                     IVeriDeposu, SqlVeriDeposu, CsvVeriDeposu, VeriAktarici, Depo<T>, SahteVeriUretici
+│  ├─ AkilliArama/              AramaFiltresi, IAramaCevirici, ClaudeAramaCevirici
 │  ├─ Belgeler/                 Belge (abstract), NufusKayitOrnegi, AileKayitOrnegi
 │  ├─ Gunluk/                   Gunlukcu, Kayit (sistem.log)
 │  ├─ Hatalar/                  NufusHatasi ve türevleri
@@ -111,7 +122,7 @@ NufusKayitSistemi.sln
 │  ├─ Formlar/                  GirisFormu, SunucuAyarlariFormu, AnaForm (Ribbon), VatandasKartiFormu, işlem formları...
 │  ├─ Kontroller/               TcSecici, AdresGirisi (UserControl)
 │  └─ Raporlar/                 BelgeRaporu (XtraReport)
-├─ tests/NufusKutuphanesi.Tests/ xUnit testleri (145 test)
+├─ tests/NufusKutuphanesi.Tests/ xUnit testleri (174 test)
 └─ docs/veritabani/             sema.sql ve ER diyagramı
 ```
 
@@ -139,7 +150,7 @@ NufusKayitSistemi.sln
 dotnet test tests\NufusKutuphanesi.Tests
 ```
 
-145 xUnit testi şunları denetler:
+174 xUnit testi şunları denetler:
 - T.C. algoritması
 - Türkçe büyük harf (`ışık` → `IŞIK`)
 - Her işlemin kuralları: ölü kişiyle işlem yapılamaz, akraba evliliği engellenir, 18 yaş sınırı vb.
@@ -150,12 +161,13 @@ dotnet test tests\NufusKutuphanesi.Tests
 - Kaydet-yükle sonrası verinin aynı kalması
 - Sahte verinin tutarlılığı
 - İstatistik metotları
+- Akıllı Arama: filtre kuralları, bozuk cevabın reddi, hata mesajları (sahte sunucuyla; internete çıkmaz)
 - Belgelerde DEMO uyarısının bulunması
 
 SQL testleri sunucuda kendi geçici veritabanlarını (`NufusTest_…`) oluşturur ve bitince siler. Sunucu `.\SQLEXPRESS` değilse
 `NUFUS_TEST_SUNUCU` ortam değişkeniyle verilir.
 
-Debug derlemesinde arayüz için bir otomatik kontrol de vardır (32 kontrol). Gerçek veriye dokunmaz; geçici bir veritabanında (`NufusKontrol`) taze veriyle çalışır ve bitince o veritabanını siler.
+Debug derlemesinde arayüz için bir otomatik kontrol de vardır (34 kontrol). Gerçek veriye dokunmaz; geçici bir veritabanında (`NufusKontrol`) taze veriyle çalışır ve bitince o veritabanını siler.
 - Tüm formları açıp görüntülerini kaydeder ve iki belgeyi PDF'e aktarır.
 - Formları doldurup gerçek düğmelere basar: giriş (hatalı/doğru/3 hata), arama, doğum, akraba evliliğinin reddi, evlilik, hanece adres değişikliği, ölüm (onay Hayır/Evet), yeni kayıt, kayıt düzeltme, CSV'ye dışa aktarma ve sunucu ayarlarındaki "Bağlantıyı Dene".
 - Sunucu düşmüş gibi davranan bir depoyla kayıt hatasını dener: mesajın "Kaydedilemedi" demesi, kapanışta veri kaybı sorusu ve sunucu dönünce kaçan değişikliğin yazılması.

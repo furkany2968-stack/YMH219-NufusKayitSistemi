@@ -18,6 +18,8 @@ partial class AnaForm
         ribbon = new DevExpress.XtraBars.Ribbon.RibbonControl();
         bbiYeni = new DevExpress.XtraBars.BarButtonItem();
         bbiKart = new DevExpress.XtraBars.BarButtonItem();
+        bbiAkilliArama = new DevExpress.XtraBars.BarButtonItem();
+        bbiAramaTemizle = new DevExpress.XtraBars.BarButtonItem();
         bbiDuzenle = new DevExpress.XtraBars.BarButtonItem();
         bbiSil = new DevExpress.XtraBars.BarButtonItem();
         bciVefat = new DevExpress.XtraBars.BarCheckItem();
@@ -40,6 +42,7 @@ partial class AnaForm
         rpVatandas = new DevExpress.XtraBars.Ribbon.RibbonPage();
         rpgKayit = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
         rpgGorunum = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
+        rpgArama = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
         rpIslemler = new DevExpress.XtraBars.Ribbon.RibbonPage();
         rpgOlaylar = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
         rpRaporlar = new DevExpress.XtraBars.Ribbon.RibbonPage();
@@ -72,9 +75,9 @@ partial class AnaForm
             ribbon.ExpandCollapseItem, bbiYeni, bbiKart, bbiDuzenle, bbiSil, bciVefat,
             bbiDogum, bbiEvlilik, bbiBosanma, bbiOlum, bbiAdres,
             bbiNko, bbiAko, bbiIstatistik, bbiGunluk, bbiSifirla, bbiCikis,
-            bsiNufus, bsiPersonel, bsiSonIslem, bbiDisaAktar, bsiSunucu });
+            bsiNufus, bsiPersonel, bsiSonIslem, bbiDisaAktar, bsiSunucu, bbiAkilliArama, bbiAramaTemizle });
         ribbon.Location = new Point(0, 0);
-        ribbon.MaxItemId = 22;
+        ribbon.MaxItemId = 24;
         ribbon.Name = "ribbon";
         ribbon.Pages.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPage[] { rpVatandas, rpIslemler, rpRaporlar, rpSistem });
         ribbon.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonControlStyle.Office2019;
@@ -105,6 +108,16 @@ partial class AnaForm
         bciVefat.Id = 5;
         bciVefat.Name = "bciVefat";
         bciVefat.CheckedChanged += bciVefat_CheckedChanged;
+        bbiAkilliArama.Caption = "Akıllı Arama";
+        bbiAkilliArama.Hint = "Aradığınız kişileri Türkçe bir cümleyle tarif edin.";
+        bbiAkilliArama.Id = 22;
+        bbiAkilliArama.Name = "bbiAkilliArama";
+        bbiAkilliArama.ItemClick += bbiAkilliArama_ItemClick;
+        bbiAramaTemizle.Caption = "Aramayı Temizle";
+        bbiAramaTemizle.Enabled = false;
+        bbiAramaTemizle.Id = 23;
+        bbiAramaTemizle.Name = "bbiAramaTemizle";
+        bbiAramaTemizle.ItemClick += bbiAramaTemizle_ItemClick;
         //
         // İşlemler sayfası düğmeleri
         //
@@ -176,7 +189,7 @@ partial class AnaForm
         //
         // Sayfalar ve gruplar
         //
-        rpVatandas.Groups.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPageGroup[] { rpgKayit, rpgGorunum });
+        rpVatandas.Groups.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPageGroup[] { rpgKayit, rpgArama, rpgGorunum });
         rpVatandas.Name = "rpVatandas";
         rpVatandas.Text = "Vatandaş";
         rpgKayit.ItemLinks.Add(bbiYeni);
@@ -185,6 +198,10 @@ partial class AnaForm
         rpgKayit.ItemLinks.Add(bbiSil);
         rpgKayit.Name = "rpgKayit";
         rpgKayit.Text = "Kayıt";
+        rpgArama.ItemLinks.Add(bbiAkilliArama);
+        rpgArama.ItemLinks.Add(bbiAramaTemizle);
+        rpgArama.Name = "rpgArama";
+        rpgArama.Text = "Yapay Zekâ";
         rpgGorunum.ItemLinks.Add(bciVefat);
         rpgGorunum.Name = "rpgGorunum";
         rpgGorunum.Text = "Görünüm";
@@ -343,6 +360,9 @@ partial class AnaForm
     private DevExpress.XtraBars.Ribbon.RibbonControl ribbon;
     private DevExpress.XtraBars.BarButtonItem bbiYeni;
     private DevExpress.XtraBars.BarButtonItem bbiKart;
+    private DevExpress.XtraBars.BarButtonItem bbiAkilliArama;
+    private DevExpress.XtraBars.BarButtonItem bbiAramaTemizle;
+    private DevExpress.XtraBars.Ribbon.RibbonPageGroup rpgArama;
     private DevExpress.XtraBars.BarButtonItem bbiDuzenle;
     private DevExpress.XtraBars.BarButtonItem bbiSil;
     private DevExpress.XtraBars.BarCheckItem bciVefat;

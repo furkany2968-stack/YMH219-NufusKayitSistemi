@@ -4,6 +4,7 @@ using DevExpress.XtraBars.Ribbon;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Grid;
 using Nufus;
+using Nufus.AkilliArama;
 using Nufus.Belgeler;
 using Nufus.Hatalar;
 using Nufus.Islemler;
@@ -22,6 +23,7 @@ namespace NufusKayitUygulamasi.Formlar;
 public partial class AnaForm : RibbonForm
 {
     private IslemKaydi? sonIslem;
+    private AramaFiltresi? akilliFiltre;
 
     public AnaForm()
     {
@@ -93,10 +95,15 @@ public partial class AnaForm : RibbonForm
 
         var satirlar = new List<VatandasSatiri>();
         foreach (Vatandas v in M.Vatandaslar)
-            if (vefatlar || v.YasiyorMu)
+            if (akilliFiltre?.Uyuyor(v, vefatlar) ?? (vefatlar || v.YasiyorMu))
                 satirlar.Add(new VatandasSatiri(v));
 
         gridVatandaslar.DataSource = satirlar;
+        gridViewVatandaslar.OptionsView.ShowViewCaption = akilliFiltre != null;
+        if (akilliFiltre != null)
+            gridViewVatandaslar.ViewCaption = $"Akıllı Arama — {akilliFiltre.Ozet()} — {satirlar.Count:N0} kişi"
+                + (akilliFiltre.Anlasilmayan == null ? "" : $"   (uygulanamayan: {akilliFiltre.Anlasilmayan})");
+        bbiAramaTemizle.Enabled = akilliFiltre != null;
         if (odakTc != null)
         {
             int satir = gridViewVatandaslar.LocateByValue(nameof(VatandasSatiri.Tc), odakTc);
@@ -189,6 +196,22 @@ public partial class AnaForm : RibbonForm
         {
             Mesaj.Hata(ex);
         }
+    }
+
+    private void bbiAkilliArama_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        using var form = new AkilliAramaFormu();
+        if (form.ShowDialog(this) == DialogResult.OK)
+            AkilliFiltreUygula(form.Sonuc);
+    }
+
+    private void bbiAramaTemizle_ItemClick(object sender, ItemClickEventArgs e) => AkilliFiltreUygula(null);
+
+    internal void AkilliFiltreUygula(AramaFiltresi? filtre)
+    {
+        akilliFiltre = filtre;
+        gridViewVatandaslar.FindFilterText = "";   // önceki metin araması sonuçları gizlemesin
+        ListeyiYenile();
     }
 
     private void bciVefat_CheckedChanged(object sender, ItemClickEventArgs e) => ListeyiYenile();

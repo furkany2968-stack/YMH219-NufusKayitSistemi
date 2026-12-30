@@ -13,6 +13,8 @@ public partial class AnaForm
         Ikon(bbiKart, "business%20objects/bo_person.svg");
         Ikon(bbiDuzenle, "icon%20builder/actions_edit.svg");
         Ikon(bbiSil, "icon%20builder/actions_deletecircled.svg");
+        Ikon(bbiAkilliArama, "icon%20builder/actions_zoom.svg");
+        Ikon(bbiAramaTemizle, "icon%20builder/actions_delete.svg");
         Ikon(bciVefat, "xaf/state_itemvisibility_show.svg", buyuk: false);
         Ikon(bbiDogum, "icon%20builder/actions_addcircled.svg");
         Ikon(bbiEvlilik, "xaf/action_linkunlink_link.svg");

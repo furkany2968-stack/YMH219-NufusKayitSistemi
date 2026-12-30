@@ -50,4 +50,10 @@ namespace Nufus.Hatalar
     {
         public VeritabaniHatasi(string mesaj) : base(mesaj) { }
     }
+
+    /// <summary>Akıllı Arama yapılamadı: anahtar, internet ya da anlaşılmayan cümle. Program normal çalışmaya devam eder.</summary>
+    public class YapayZekaHatasi : NufusHatasi
+    {
+        public YapayZekaHatasi(string mesaj) : base(mesaj) { }
+    }
 }

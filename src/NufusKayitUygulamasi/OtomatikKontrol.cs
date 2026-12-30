@@ -191,6 +191,8 @@ internal static class OtomatikKontrol
             int beklenen = m.Vatandaslar.Count(v => v.YasiyorMu && v.Cinsiyet == Cinsiyet.Kadin && v.MedeniHal == MedeniHal.Evli && v.YasHesapla() >= 40);
             Bekle(beklenen > 0 && Satir() == beklenen, $"Akıllı aramada {beklenen} satır beklenirken {view.RowCount}.");
             Bekle(view.ViewCaption.Contains("40 ve üzeri") && view.ViewCaption.Contains("sıralama"), "Uygulanan ölçütler listede yazmıyor.");
+            // Rapordaki görüntü: "Elazığ'da yaşayan 60 yaş üstü evli kadınlar"
+            ana.AkilliFiltreUygula(new AramaFiltresi { Il = "Elazığ", Cinsiyet = Cinsiyet.Kadin, MedeniHaller = [MedeniHal.Evli], EnAzYas = 60 });
             ana.Size = new Size(1280, 760);
             for (int i = 0; i < 5; i++) { Application.DoEvents(); Thread.Sleep(60); }
             using (var resim = new Bitmap(ana.Width, ana.Height))
